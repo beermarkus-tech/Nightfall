@@ -1,5 +1,5 @@
 // Bump VERSION whenever any cached file changes so players get the update.
-const VERSION = 'nightfall-v3';
+const VERSION = 'nightfall-v4';
 const ASSETS = [
   './',
   './index.html',
