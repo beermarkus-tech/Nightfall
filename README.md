@@ -11,6 +11,10 @@ It's an installable Progressive Web App and works offline once loaded.
   The pause screen lists every evolution and your progress towards it.
 - **Music** generated live in the browser: each region has its own scale and tempo, extra layers
   come in as the horde grows, and boss fights add drums. Toggle it on the title or pause screen.
+- **Weather and lighting per region:** fireflies in the Clearing, fog in the Bog, rain and
+  lightning over the Ruins, falling leaves and deeper dark in the Woods, embers and flickering
+  light in the Ashlands, a pulsing dark at the Heart, snow in the endless night. Your light
+  shrinks as your health drops. Flashes are toned down when the device asks for reduced motion.
 - **Vibration** on supported phones (Android) for hits, level-ups, elite and boss kills, stage
   clears and evolutions. Toggle it on the title or pause screen.
 
