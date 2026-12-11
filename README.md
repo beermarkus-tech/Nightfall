@@ -5,6 +5,15 @@ It's an installable Progressive Web App and works offline once loaded.
 
 **Controls:** drag anywhere to move on phones · WASD or arrow keys on desktop, `P` to pause, `M` to mute.
 
+## Features
+- **Weapon evolutions:** max a weapon (level 8) while also carrying its partner, and it can evolve.
+  The pairs are Lantern gun + Chain spark, Moon blades + Flare ring, and Scattergun + Seeker wisps.
+  The pause screen lists every evolution and your progress towards it.
+- **Music** generated live in the browser: each region has its own scale and tempo, extra layers
+  come in as the horde grows, and boss fights add drums. Toggle it on the title or pause screen.
+- **Vibration** on supported phones (Android) for hits, level-ups, elite and boss kills, stage
+  clears and evolutions. Toggle it on the title or pause screen.
+
 ## Install on your device
 - **Android / Chrome / Edge:** open the site and choose *Install app* (or *Add to Home screen*).
 - **iPhone / iPad (Safari):** tap Share, then *Add to Home Screen*.
@@ -27,7 +36,8 @@ All paths are relative, so the game works from a project subpath as well as a cu
 | `scripts/render-icons.js` | Re-renders the PNG icons from `icons/icon.svg` with Playwright |
 
 ## Releasing an update
-When you change any file, bump `VERSION` in `sw.js` (for example `nightfall-v2`).
-Players get the new version the next time they open the game while online.
+When you change any file, bump `VERSION` in `sw.js` (for example `nightfall-v3`).
+Players who already have the game see a "New version ready · tap to update" button on the title,
+intro and pause screens. It never shows mid-fight, and the game never reloads on its own.
 
 To change the icon, edit `icons/icon.svg` and run `node scripts/render-icons.js`.
