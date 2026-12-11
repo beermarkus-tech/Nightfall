@@ -138,11 +138,11 @@ const REG=[['The Clearing','clear'],['The Bog','bog'],['Old Ruins','ruins'],['De
 const PLAN=[
  ['Edge of the Woods','kill',40,{crawl:1},'Crawlers are slow but come in numbers. Get a feel for moving and let your gun do the work.'],
  ['Moonlit Path','survive',60,{crawl:3,dash:1},'New: runners. Fast and fragile. Keep moving and hold out.'],
- ['Lantern Trail','collect',4,{crawl:3,dash:2},'Lantern oils are scattered in the dark. Follow the gold arrow to each one.'],
+ ['Lantern Trail','collect',4,{crawl:3,dash:2},'Lantern oils are scattered in the dark, and each one is guarded. Follow the gold arrow and fight your way through.'],
  ['Old Campfire','zone',15,{crawl:3,dash:2},'Stand inside the circle of light. The clock only runs while you are in it.'],
  ['Thornback','boss','thorn',{crawl:2,dash:1},'Boss. When Thornback stops and shakes, it is about to charge. Step aside.'],
  ['Misty Shallows','kill',70,{crawl:3,spit:1,dash:1},'New: spitters keep their distance and shoot slow bolts. Weave through them.'],
- ['Sunken Lanterns','collect',5,{crawl:3,spit:1.2,dash:1},'More oils, more spitters. The arrow by your feet always points to the next one.'],
+ ['Sunken Lanterns','collect',5,{crawl:3,spit:1.2,dash:1},'More oils, bigger guard packs. Get close and the whole pack wakes up. Back off and they return to their post.'],
  ['Frog Chorus','survive',75,{crawl:2,spit:1.5,dash:2},'The bog wakes up. Survive the chorus.'],
  ['Reed Hunters','elite',3,{crawl:3,spit:1,dash:1},'Elites have a gold ring, lots of health and hit hard. Hunt down three of them.'],
  ['The Bog Mother','boss','bog',{crawl:2,spit:.8},'Boss. She sprays bolts, fires rings and calls spitters to her side.'],
@@ -153,7 +153,7 @@ const PLAN=[
  ['The Stone Warden','boss','warden',{crawl:2,split:1},'Boss. Rings of stone bolts, then a swarm of splitters. Beat him to unlock a fifth weapon slot.'],
  ['Whispering Pines','survive',80,{crawl:2,dash:2,ghost:2},'New: ghosts drift through the trees in weaving paths.'],
  ['Bat Hollow','kill',150,{bat:3,crawl:2,ghost:1},'New: bats. Fast, erratic, and they come in clouds.'],
- ['Lost Lights','collect',6,{crawl:2,bat:2,ghost:1.5,spit:1},'Six oils are lost among the pines.'],
+ ['Lost Lights','collect',6,{crawl:2,bat:2,ghost:1.5,spit:1},'Six oils are lost among the pines, each guarded by a pack with an elite.'],
  ['The Old Oak','elite',4,{crawl:2,ghost:2,bat:1,brute:.5},'Four elites guard the oak. Hunt them down.'],
  ['The Hollow Stag','boss','stag',{bat:2,ghost:1},'Boss. The Stag charges again and again, and ghosts follow it.'],
  ['Smouldering Field','kill',180,{crawl:2,bomber:1.5,dash:2},'New: bombers flash and explode when they get close. Kill them early or back off.'],
@@ -163,7 +163,7 @@ const PLAN=[
  ['The Cinder King','boss','cinder',{bomber:1.5,crawl:1},'Boss. Fire rings, sprays and bombers. Beat him to unlock a sixth weapon slot.'],
  ['Night Gate','zone',25,{crawl:2,dash:2,ghost:1.5,bat:1.5,spit:1},'The gate to the heart of the night. Hold the light.'],
  ['Elite Guard','elite',5,{crawl:2,dash:2,charger:.8,ghost:1,split:1},'Five elites stand guard.'],
- ['Last Lanterns','collect',7,{crawl:2,bat:2,bomber:1,ghost:1,spit:1},'The last oils of the night. Seven of them.'],
+ ['Last Lanterns','collect',7,{crawl:2,bat:2,bomber:1,ghost:1,spit:1},'The last oils of the night. Seven of them, heavily guarded.'],
  ['The Long Dark','survive',120,{crawl:3,dash:2,ghost:1.5,bat:2,spit:1,split:1,brute:.6,bomber:1,charger:.6},'Everything you have met, all at once. Two minutes.'],
  ['The Night Mother','boss','night',{crawl:2,dash:1.5,ghost:1},'The final boss. Rings, sprays, charges and her brood. End the night.']];
 const STAGES=PLAN.map(([name,type,n,foes,intro],i)=>{const r=Math.floor(i/5);return{name,region:REG[r][0],pal:PALS[REG[r][1]],goal:type==='boss'?{type,boss:n}:{type,n},foes,intro,
@@ -340,7 +340,10 @@ function startStage(i,stg){
  for(const g of gems)xp+=g.v;gems=[];for(const d of drops)d.u.f();drops=[];
  while(xp>=xpNeed){xp-=xpNeed;lvl++;xpNeed=Math.round(3+lvl*2.2+lvl*lvl*.28);pending++}
  P.x=0;P.y=0;const g=S.goal;
- if(g.type==='collect')for(let k=0;k<g.n;k++){const a=k*TAU/g.n+rnd(-.4,.4),d=rnd(450,1000);oils.push({x:Math.cos(a)*d,y:Math.sin(a)*d,ph:rnd(0,6)})}
+ if(g.type==='collect')for(let k=0;k<g.n;k++){const a=k*TAU/g.n+rnd(-.4,.4),d=rnd(520,1000),o={x:Math.cos(a)*d,y:Math.sin(a)*d,ph:rnd(0,6)};oils.push(o);
+  // every oil is guarded: a pack that idles around it and wakes when you come close
+  const n=Math.round(6+si*.25);for(let j=0;j<n;j++){const ga=rnd(0,TAU),gd=rnd(45,150),f=mkFoe(pickKind(),o.x+Math.cos(ga)*gd,o.y+Math.sin(ga)*gd);f.home=o;f.hoa=ga;foes.push(f)}
+  if(si>=10){const f=mkElite();f.x=o.x+rnd(-40,40);f.y=o.y+rnd(-40,40);f.home=o;f.hoa=rnd(0,TAU);foes.push(f)}}
  if(g.type==='nests'){nestsLeft=g.n;for(let k=0;k<g.n;k++){const a=k*TAU/g.n+rnd(-.4,.4),d=rnd(480,900);foes.push(mkFoe('nest',Math.cos(a)*d,Math.sin(a)*d))}}
  if(g.type==='zone'){const a=rnd(0,TAU);zone={x:Math.cos(a)*380,y:Math.sin(a)*380,r:95,t:0}}
  if(g.type==='reach'){const a=rnd(0,TAU);beacon={x:Math.cos(a)*g.n*10,y:Math.sin(a)*g.n*10,d0:g.n*10}}
@@ -485,9 +488,13 @@ function update(dt){
  for(const f of foes){if(f.dead)continue;
   const dx=P.x-f.x,dy=P.y-f.y,d=Math.hypot(dx,dy)||1;if(f.hit>0)f.hit-=dt;f.ph+=dt*(f.k==='dash'||f.k==='mini'||f.k==='bat'?14:8);
   if(f.k==='nest'){if(d<760){f.cd-=dt;if(f.cd<=0){f.cd=Math.max(1.4,3.2-si*.08);for(let i=0;i<2;i++)newFoes.push(mkFoe(si>18?pickKind():'crawl',f.x+rnd(-30,30),f.y+rnd(-30,30)))}}continue}
-  if(d>1500&&f.k!=='boss'&&!f.elite){const R=Math.hypot(W,H)/2+40;f.x=P.x+dx/d*R;f.y=P.y+dy/d*R;continue}
+  if(d>1500&&f.k!=='boss'&&!f.elite&&!f.home){const R=Math.hypot(W,H)/2+40;f.x=P.x+dx/d*R;f.y=P.y+dy/d*R;continue}
   let vx=dx/d*f.spd,vy=dy/d*f.spd,sep=true;
-  if(f.k==='spit'){if(d<190){vx*=-.6;vy*=-.6}else if(d<300){vx=-dy/d*f.spd*.7*f.side;vy=dx/d*f.spd*.7*f.side}
+  if(f.home){const ho=f.home;
+   if(!f.aggro&&(d<330||ho.got||f.hp<f.max)){for(const o of foes)if(o.home===ho)o.aggro=true}
+   else if(f.aggro&&!ho.got&&Math.hypot(P.x-ho.x,P.y-ho.y)>800&&Math.hypot(f.x-ho.x,f.y-ho.y)>500)f.aggro=false}
+  if(f.home&&!f.aggro){const ho=f.home,ta=f.ph*.04*f.side+f.hoa,tx=ho.x+Math.cos(ta)*95-f.x,ty=ho.y+Math.sin(ta)*95-f.y,td=Math.hypot(tx,ty)||1,sp=f.spd*(td>200?.9:.35);vx=tx/td*sp;vy=ty/td*sp}
+  else if(f.k==='spit'){if(d<190){vx*=-.6;vy*=-.6}else if(d<300){vx=-dy/d*f.spd*.7*f.side;vy=dx/d*f.spd*.7*f.side}
    f.cd-=dt;if(f.cd<=0&&d<420){f.cd=rnd(1.8,2.6);eshot(f.x,f.y,Math.atan2(dy,dx),210,8);sfx('spit',.12)}}
   else if(f.k==='ghost'){const w=Math.sin(f.ph*.5)*f.spd*1.1;vx+=-dy/d*w;vy+=dx/d*w;sep=false}
   else if(f.k==='bat'){f.jt-=dt;if(f.jt<=0){f.jt=rnd(.2,.5);f.ja=rnd(-1.2,1.2)}const a=Math.atan2(dy,dx)+f.ja;vx=Math.cos(a)*f.spd;vy=Math.sin(a)*f.spd;sep=false}
