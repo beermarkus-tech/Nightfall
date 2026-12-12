@@ -15,6 +15,9 @@ It's an installable Progressive Web App and works offline once loaded.
   lightning over the Ruins, falling leaves and deeper dark in the Woods, embers and flickering
   light in the Ashlands, a pulsing dark at the Heart, snow in the endless night. Your light
   shrinks as your health drops. Flashes are toned down when the device asks for reduced motion.
+- **Obstacles:** broken walls and pillars in Old Ruins, tree trunks in Deep Woods. You slide along
+  them, and they stop enemy shots (yours pass over). Most enemies steer around them; ghosts and
+  bats fly over, and bosses and charging chargers smash through. Objectives always have open ground.
 - **Vibration** on supported phones (Android) for hits, level-ups, elite and boss kills, stage
   clears and evolutions. Toggle it on the title or pause screen.
 

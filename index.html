@@ -146,12 +146,12 @@ const PLAN=[
  ['Frog Chorus','survive',75,{crawl:2,spit:1.5,dash:2},'The bog wakes up. Survive the chorus.'],
  ['Reed Hunters','elite',3,{crawl:3,spit:1,dash:1},'Elites have a gold ring, lots of health and hit hard. Hunt down three of them.'],
  ['The Bog Mother','boss','bog',{crawl:2,spit:.8},'Boss. She sprays bolts, fires rings and calls spitters to her side.'],
- ['Broken Gate','kill',100,{crawl:3,split:1.5,dash:1},'New: splitters break into two smaller pests when killed.'],
+ ['Broken Gate','kill',100,{crawl:3,split:1.5,dash:1},'New: splitters break into two smaller pests when killed. Broken walls block your path, but they also stop enemy shots.'],
  ['Nest Hall','nests',4,{crawl:3,split:1,brute:.3},'Nests keep spawning crawlers until you destroy them. New: brutes, slow and tough.'],
  ['Courtyard Watch','zone',40,{crawl:3,split:1.5,brute:.5,spit:.6},'Take the courtyard back and hold the light. The longer you stand in it, the more come.'],
  ['Long Road Out','reach',180,{crawl:3,dash:2,split:1,brute:.4},'Reach the beacon 180 m away. Packs lie in wait along the road, and the beacon itself is guarded.'],
  ['The Stone Warden','boss','warden',{crawl:2,split:1},'Boss. Rings of stone bolts, then a swarm of splitters. Beat him to unlock a fifth weapon slot.'],
- ['Whispering Pines','survive',80,{crawl:2,dash:2,ghost:2},'New: ghosts drift through the trees in weaving paths.'],
+ ['Whispering Pines','survive',80,{crawl:2,dash:2,ghost:2},'The pines grow thick here: weave between the trunks. New: ghosts drift straight through the trees in weaving paths.'],
  ['Bat Hollow','kill',150,{bat:3,crawl:2,ghost:1},'New: bats. Fast, erratic, and they come in clouds.'],
  ['Lost Lights','collect',6,{crawl:2,bat:2,ghost:1.5,spit:1},'Six oils are lost among the pines, each guarded by a pack with an elite.'],
  ['The Old Oak','elite',4,{crawl:2,ghost:2,bat:1,brute:.5},'Four elites guard the oak. Hunt them down.'],
@@ -348,6 +348,7 @@ function startStage(i,stg){
  if(g.type==='reach'){const a=rnd(0,TAU),L=g.n*10,ca=Math.cos(a),sa=Math.sin(a);beacon={x:ca*L,y:sa*L,d0:L};
   for(let d=420,k=0;d<=L-300;d+=380,k++){const off=(k%2?1:-1)*rnd(40,170);guard({x:ca*d-sa*off,y:sa*d+ca*off},pack,si>=10&&k%2===1)}
   guard(beacon,Math.round(pack*1.5),true)}
+ obReset();
 }
 function intro(i){
  startStage(i);state='intro';saveRun();
@@ -359,6 +360,34 @@ function goalSentence(){const g=S.goal;return{kill:'Defeat '+g.n+' enemies',surv
 function begin(){if(state!=='intro')return;state='play';show(null);banner(S.name)}
 function startEndless(){clearRun();startStage(30,ENDLESS);state='play';show(null);banner('Endless night')}
 
+// obstacles: walls and pillars in Old Ruins, tree trunks in Deep Woods. Built per cell as you explore.
+const OC=240;let obs=new Map(),obClear=[],obKind=null;
+function obReset(){obs=new Map();obKind=si<30?[null,null,'ruins','woods',null,null][Math.floor(si/5)]:null;obClear=[{x:0,y:0,r:280}];
+ for(const o of oils)obClear.push({x:o.x,y:o.y,r:150});if(zone)obClear.push({x:zone.x,y:zone.y,r:zone.r+110});if(beacon)obClear.push({x:beacon.x,y:beacon.y,r:200});
+ const hs=new Set();for(const f of foes){if(f.home&&!hs.has(f.home)){hs.add(f.home);obClear.push({x:f.home.x,y:f.home.y,r:190})}if(f.k==='nest')obClear.push({x:f.x,y:f.y,r:110})}}
+function segPt(px,py,o){const dx=o.x2-o.x1,dy=o.y2-o.y1,l=dx*dx+dy*dy;let t=l?((px-o.x1)*dx+(py-o.y1)*dy)/l:0;t=t<0?0:t>1?1:t;return[o.x1+dx*t,o.y1+dy*t]}
+function obCell(i,j){const k=i*100003+j;let a=obs.get(k);if(a)return a;a=[];const sd=si*131+7,h=n=>hash(i*7+n+sd,j*13-n*3),x0=i*OC,y0=j*OC;
+ if(obKind==='ruins'){const r=h(1);
+  if(r<.62){const L=80+h(2)*150,cx=x0+40+h(4)*(OC-80),cy=y0+40+h(5)*(OC-80);a.push(h(3)<.5?{x1:cx-L/2,y1:cy,x2:cx+L/2,y2:cy,r:15,t:'wall'}:{x1:cx,y1:cy-L/2,x2:cx,y2:cy+L/2,r:15,t:'wall'})}
+  else if(r<.8)for(let q=0,n=1+(h(7)*3|0);q<n;q++){const x=x0+40+h(10+q)*(OC-80),y=y0+40+h(20+q)*(OC-80);a.push({x1:x,y1:y,x2:x,y2:y,r:14+h(30+q)*9,t:'pillar'})}}
+ else if(obKind==='woods'){if(h(1)>.15)for(let q=0,n=1+(h(2)*3|0);q<n;q++){const x=x0+25+h(10+q)*(OC-50),y=y0+25+h(20+q)*(OC-50);a.push({x1:x,y1:y,x2:x,y2:y,r:16+h(30+q)*14,t:'tree'})}}
+ a=a.filter(o=>obClear.every(c=>{const[qx,qy]=segPt(c.x,c.y,o);return Math.hypot(c.x-qx,c.y-qy)>c.r+o.r}));obs.set(k,a);return a}
+function collide(e,r){if(!obKind)return null;const ci=Math.floor(e.x/OC),cj=Math.floor(e.y/OC);let n=null;
+ for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++)for(const o of obCell(i,j)){const[qx,qy]=segPt(e.x,e.y,o),dx=e.x-qx,dy=e.y-qy,m=r+o.r,d2=dx*dx+dy*dy;
+  if(d2<m*m){const d=Math.sqrt(d2)||1e-3,nx=d2?dx/d:1,ny=d2?dy/d:0;e.x=qx+nx*m;e.y=qy+ny*m;n=[nx,ny]}}return n}
+function obHit(x,y,r){if(!obKind)return false;const ci=Math.floor(x/OC),cj=Math.floor(y/OC);
+ for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++)for(const o of obCell(i,j)){const[qx,qy]=segPt(x,y,o);if((x-qx)**2+(y-qy)**2<(r+o.r)**2)return true}return false}
+function drawObs(cx,cy){if(!obKind)return;const i0=Math.floor(cx/OC)-1,j0=Math.floor(cy/OC)-1,i1=Math.floor((cx+W)/OC)+1,j1=Math.floor((cy+H)/OC)+1,L=[];
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)L.push(...obCell(i,j));ctx.lineCap='round';
+ if(obKind==='woods'){for(const o of L){ctx.fillStyle='#0b1d1488';ctx.beginPath();ctx.arc(o.x1+3,o.y1+4,o.r*2.1,0,7);ctx.fill();ctx.fillStyle='#10281b';ctx.beginPath();ctx.arc(o.x1,o.y1,o.r*1.75,0,7);ctx.fill()}
+  for(const o of L){ctx.strokeStyle='#4a3424';ctx.lineWidth=5;for(let q=0;q<4;q++){const a=q*1.57+o.r;ctx.beginPath();ctx.moveTo(o.x1,o.y1);ctx.lineTo(o.x1+Math.cos(a)*o.r*1.35,o.y1+Math.sin(a)*o.r*1.35);ctx.stroke()}
+   ctx.fillStyle='#5e432c';ctx.beginPath();ctx.arc(o.x1,o.y1,o.r,0,7);ctx.fill();ctx.fillStyle='#7a5a3c';ctx.beginPath();ctx.arc(o.x1-o.r*.15,o.y1-o.r*.2,o.r*.8,0,7);ctx.fill();ctx.strokeStyle='#4a3424';ctx.lineWidth=2;ctx.beginPath();ctx.arc(o.x1,o.y1,o.r*.62,0,7);ctx.stroke();ctx.beginPath();ctx.arc(o.x1,o.y1,o.r*.3,0,7);ctx.stroke()}}
+ else{for(const o of L){ctx.strokeStyle='#0009';ctx.lineWidth=o.r*2;ctx.beginPath();ctx.moveTo(o.x1+4,o.y1+7);ctx.lineTo(o.x2+4,o.y2+7);ctx.stroke()}
+  for(const o of L){if(o.t==='pillar'){ctx.fillStyle='#44464f';ctx.beginPath();ctx.arc(o.x1,o.y1,o.r,0,7);ctx.fill();ctx.fillStyle='#62646f';ctx.beginPath();ctx.arc(o.x1-2,o.y1-3,o.r*.72,0,7);ctx.fill();ctx.strokeStyle='#2c2d33';ctx.lineWidth=2;ctx.beginPath();ctx.arc(o.x1-2,o.y1-3,o.r*.4,0,7);ctx.stroke();continue}
+   ctx.strokeStyle='#44464f';ctx.lineWidth=o.r*2;ctx.beginPath();ctx.moveTo(o.x1,o.y1);ctx.lineTo(o.x2,o.y2);ctx.stroke();
+   ctx.strokeStyle='#5c5e69';ctx.lineWidth=o.r*1.1;ctx.beginPath();ctx.moveTo(o.x1,o.y1-4);ctx.lineTo(o.x2,o.y2-4);ctx.stroke();
+   const len=Math.hypot(o.x2-o.x1,o.y2-o.y1),ux=(o.x2-o.x1)/(len||1),uy=(o.y2-o.y1)/(len||1);ctx.strokeStyle='#2c2d33';ctx.lineWidth=2;ctx.beginPath();
+   for(let d=18;d<len;d+=26){const x=o.x1+ux*d,y=o.y1+uy*d-4;ctx.moveTo(x-uy*o.r*.5,y+ux*o.r*.5);ctx.lineTo(x+uy*o.r*.5,y-ux*o.r*.5)}ctx.stroke()}}}
 function guard(o,n,elite){for(let j=0;j<n;j++){const ga=rnd(0,TAU),gd=rnd(45,150),f=mkFoe(pickKind(),o.x+Math.cos(ga)*gd,o.y+Math.sin(ga)*gd);f.home=o;f.hoa=ga;foes.push(f)}
  if(elite){const f=mkElite();f.x=o.x+rnd(-40,40);f.y=o.y+rnd(-40,40);f.home=o;f.hoa=rnd(0,TAU);foes.push(f)}}
 function mkFoe(k,x,y){
@@ -477,7 +506,7 @@ function update(dt){
  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(joy.on){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>6){const m=Math.min(1,d/50);mx=dx/d*m;my=dy/d*m}}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
- P.x+=mx*P.spd*dt;P.y+=my*P.spd*dt;if(ml>.1){P.walk+=dt*12;P.mv=Math.atan2(my,mx)}
+ P.x+=mx*P.spd*dt;P.y+=my*P.spd*dt;collide(P,P.r);if(ml>.1){P.walk+=dt*12;P.mv=Math.atan2(my,mx)}
  if(P.inv>0)P.inv-=dt;if(P.regen)P.hp=Math.min(P.max,P.hp+P.regen*dt);
  spawnAcc+=dt*Math.min(18,S.rate[0]+st*S.rate[1]);while(spawnAcc>1){spawnAcc--;foes.push(mkFoe(pickKind()))}
  if(st>=nextWave){nextWave+=S.wave;sfx('horde',0);banner('A horde approaches');const n=14+si*2+st/10;for(let i=0;i<n;i++)foes.push(mkFoe(Math.random()<.6?'crawl':pickKind()))}
@@ -516,10 +545,17 @@ function update(dt){
      else{for(let i=0;i<4+(enr?3:0);i++)newFoes.push(mkFoe(B.minion,f.x+rnd(-70,70),f.y+rnd(-70,70)))}}}
    if(f.k==='boss')sep=false}
   if(sep)near(f.x,f.y,o=>{if(o===f)return;const ex=f.x-o.x,ey=f.y-o.y,dd=Math.hypot(ex,ey),m=f.r+o.r;if(dd>0&&dd<m){const p=(m-dd)/m*(o.k==='nest'||o.k==='boss'?400:140);vx+=ex/dd*p;vy+=ey/dd*p}});
+  const solid=obKind&&f.k!=='bat'&&f.k!=='ghost'&&f.k!=='boss'&&!(f.chg>0);
+  if(solid&&f.sl>0&&!(f.ghT>0)){f.sl-=dt;vx+=f.tx*f.spd*1.3;vy+=f.ty*f.spd*1.3}
   f.x+=(vx+f.kbx)*dt;f.y+=(vy+f.kby)*dt;f.kbx*=.86;f.kby*=.86;
+  // follow the obstacle's edge, committing to one way round until clear of it for a moment
+  // if wedged in a notch: try the other way round, then squeeze through for a moment
+  if(solid){if(f.wsT>0)f.wsT-=dt;
+   if(f.ghT>0)f.ghT-=dt;else{const n=collide(f,f.r*.85);if(n){if(!(f.wsT>0)){const dot=-n[1]*dx+n[0]*dy;f.ws=Math.abs(dot)<d*.15?f.side:Math.sign(dot)}f.wsT=1;f.sl=.45;f.tx=-n[1]*f.ws;f.ty=n[0]*f.ws}}
+   f.ckT=(f.ckT||0)+dt;if(f.ckT>.5){if(f.wsT>0&&f.ckx!==undefined&&Math.hypot(f.x-f.ckx,f.y-f.cky)<f.spd*.12){f.stk=(f.stk||0)+1;if(f.stk===1)f.ws=-f.ws;else{f.ghT=1;f.stk=0}}else if(!(f.wsT>0))f.stk=0;f.ckT=0;f.ckx=f.x;f.cky=f.y}}
   if(d<f.r+P.r&&f.k!=='bomber'){hurtPlayer(f.dmg);if(state!=='play')return}
  }
- for(const e of ebul){e.x+=e.vx*dt;e.y+=e.vy*dt;e.life-=dt;if((e.x-P.x)**2+(e.y-P.y)**2<(e.r+P.r)**2){e.life=0;hurtPlayer(e.dmg);if(state!=='play')return}}
+ for(const e of ebul){e.x+=e.vx*dt;e.y+=e.vy*dt;e.life-=dt;if(obKind&&obHit(e.x,e.y,e.r)){e.life=0;burst(e.x,e.y,'#ffd1dc',4,80);continue}if((e.x-P.x)**2+(e.y-P.y)**2<(e.r+P.r)**2){e.life=0;hurtPlayer(e.dmg);if(state!=='play')return}}
  ebul=ebul.filter(e=>e.life>0);
  for(const s of shots){
   if(s.kind==='seek'){if(!s.tg||s.tg.dead)s.tg=nearest(s.x,s.y,600);
@@ -558,9 +594,9 @@ function ground(cx,cy){
   if(r<c[0]){ctx.strokeStyle=p.g[r<.17?0:1];ctx.lineWidth=2;ctx.beginPath();for(let b=-1;b<=1;b++){ctx.moveTo(x+b*4,y);ctx.quadraticCurveTo(x+b*5,y-6,x+b*7,y-11+Math.abs(b)*3)}ctx.stroke()}
   else if(r<c[1]){ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+2,7+r*8,4+r*4,0,0,7);ctx.fill();ctx.fillStyle=p.g[0];ctx.beginPath();ctx.ellipse(x-1,y-1,5+r*6,3+r*3,0,0,7);ctx.fill()}
   else if(r<c[2]){ctx.fillStyle=p.fl;for(let q=0;q<5;q++){const a=q*1.257;ctx.beginPath();ctx.arc(x+Math.cos(a)*3,y+Math.sin(a)*3,2,0,7);ctx.fill()}ctx.fillStyle='#f0b84a';ctx.beginPath();ctx.arc(x,y,1.8,0,7);ctx.fill()}
-  else if(r<c[3]){ctx.fillStyle=p.tr[0];ctx.beginPath();ctx.ellipse(x,y+5,24,8,0,0,7);ctx.fill();ctx.fillStyle=p.tr[1];ctx.beginPath();ctx.arc(x,y-4,17,0,7);ctx.fill();ctx.fillStyle=p.tr[2];ctx.beginPath();ctx.arc(x-4,y-9,9,0,7);ctx.fill()}
+  else if(r<c[3]){if(obKind==='woods')continue;ctx.fillStyle=p.tr[0];ctx.beginPath();ctx.ellipse(x,y+5,24,8,0,0,7);ctx.fill();ctx.fillStyle=p.tr[1];ctx.beginPath();ctx.arc(x,y-4,17,0,7);ctx.fill();ctx.fillStyle=p.tr[2];ctx.beginPath();ctx.arc(x-4,y-9,9,0,7);ctx.fill()}
   else if(r<c[4]){ctx.fillStyle=p.pd[0];ctx.beginPath();ctx.ellipse(x,y,26,11,0,0,7);ctx.fill();ctx.strokeStyle=p.pd[1];ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x-6,y-3,8,2.5,0,0,7);ctx.stroke()}
-  else if(r<c[5]){ctx.fillStyle='#0007';ctx.fillRect(x-14,y-6,30,18);ctx.fillStyle='#3a3b42';ctx.fillRect(x-15,y-10,28,16);ctx.fillStyle='#4a4b54';ctx.fillRect(x-15,y-10,28,4)}
+  else if(r<c[5]){if(obKind==='ruins')continue;ctx.fillStyle='#0007';ctx.fillRect(x-14,y-6,30,18);ctx.fillStyle='#3a3b42';ctx.fillRect(x-15,y-10,28,16);ctx.fillStyle='#4a4b54';ctx.fillRect(x-15,y-10,28,4)}
  }}
 // weather and lighting, one mood per region
 const WX=[
@@ -673,7 +709,7 @@ function draw(){
  ctx.fillStyle=S.pal.bg;ctx.fillRect(0,0,W,H);
  const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake,cx=P.x-W/2+sx,cy=P.y-H/2+sy;
  ctx.save();ctx.translate(-cx,-cy);
- ground(cx,cy);
+ ground(cx,cy);drawObs(cx,cy);
  for(const g of gems){const s=g.v>1?7:5,b=Math.sin(g.ph)*2;ctx.fillStyle='#7fe0ff33';ctx.beginPath();ctx.arc(g.x,g.y+b,s*2,0,7);ctx.fill();
   ctx.fillStyle=g.v>1?'#b8f0ff':'#7fe0ff';ctx.beginPath();ctx.moveTo(g.x,g.y-s+b);ctx.lineTo(g.x+s*.7,g.y+b);ctx.lineTo(g.x,g.y+s+b);ctx.lineTo(g.x-s*.7,g.y+b);ctx.closePath();ctx.fill()}
  const order=foes.slice().sort((a,b)=>a.y-b.y);let pd=false;
@@ -728,7 +764,7 @@ function loop(now){
 }
 reset();S=STAGES[0];
 requestAnimationFrame(loop);
-window.__nf={evolve,get foes(){return foes},jump:i=>intro(i),get P(){return P},get si(){return si},get state(){return state},get st(){return st},objective};
+window.__nf={evolve,obCell,get obKind(){return obKind},get foes(){return foes},jump:i=>intro(i),get P(){return P},get si(){return si},get state(){return state},get st(){return st},objective};
 }
 </script>
 <script>
